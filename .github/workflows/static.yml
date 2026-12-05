@@ -19,11 +19,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Unpack website only
+      - name: Unpack and add optional graphics fallback
         run: |
           unzip -q web-test.zip -d _site
           test -f _site/index.html
           test -f _site/data/msData.json
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('_site/assets/index-DhlTLHGG.js')
+          s = p.read_text()
+          old = 'c=new PN({antialias:!1,preserveDrawingBuffer:!0});c.setSize(r,A)'
+          new = 'c=(()=>{try{return new PN({antialias:!1,preserveDrawingBuffer:!0})}catch{return null}})();if(!c)return;c.setSize(r,A)'
+          if old in s:
+              assert s.count(old) == 1
+              p.write_text(s.replace(old, new))
+          else:
+              assert new in s
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
